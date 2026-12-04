@@ -7,7 +7,7 @@ export const labsReady = Boolean(API)
 
 /* ---------- types ---------- */
 
-export type ResourceType = 'note' | 'cat' | 'paper' | 'video'
+export type ResourceType = 'note' | 'cat' | 'paper'
 export type ExamType = 'CAT' | 'Main exam' | 'Supplementary' | 'Special exam'
 export type ResourceStatus = 'pending' | 'approved' | 'rejected'
 
@@ -21,57 +21,7 @@ export type YtVideo = {
   thumbnail?: string
 }
 
-export type WikiPage = {
-  pageId: number
-  title: string
-  extract: string
-  thumbnail?: string
-  url: string
-}
-
 export type AdminUnit = { id: string; programmeId: string; year: number; semester: number; code: string; name: string; status: 'active' | 'hidden' }
-
-export type ScanCandidate = { unitId: string; code: string; name: string; programmeName: string; year: number; semester: number }
-
-/** One typed-out exam question. answer is '' until the AI has written it. */
-export type QaQuestion = { id: string; number: string; text: string; marks: string; answer: string }
-
-/** What the AI read from ONE photographed page (live scan). */
-export type ScanPageResult = {
-  isExamPaper: boolean
-  unitCode: string
-  unitName: string
-  examType: string
-  academicYear: string
-  duration: string
-  totalMarks: string
-  instructions: string
-  questions: { number: string; text: string; marks: string; continued: boolean }[]
-  candidates: ScanCandidate[]
-  /** The library already has an upload for the matched unit with the same exam type and year. */
-  duplicate: boolean
-}
-
-export type ScanSaveInput = {
-  unitId: string
-  type: 'cat' | 'paper'
-  title: string
-  examType: string
-  academicYear: string
-  includeAnswers: boolean
-  duration?: string
-  totalMarks?: string
-  instructions?: string
-  questions: { number: string; text: string; marks: string; answer: string }[]
-}
-export type ScanResult = {
-  isExamPaper: boolean
-  unitCode: string
-  unitName: string
-  examType: string
-  academicYear: string
-  candidates: ScanCandidate[]
-}
 
 export type CalEvent = {
   id: string
@@ -94,7 +44,6 @@ export const TYPE_LABELS: Record<ResourceType, string> = {
   note: 'Notes',
   cat: 'CATs',
   paper: 'Past papers',
-  video: 'Videos',
 }
 
 export const EXAM_TYPES: ExamType[] = [
@@ -166,8 +115,6 @@ export type Resource = {
   rejectReason: string
   uploaderName: string
   createdAt: string
-  /** Number of typed questions (with AI answers) stored for this upload. 0 or missing = none. */
-  questionCount?: number
   files: LabFile[]
   uploaderEmail?: string
   uploaderId?: string
@@ -402,33 +349,6 @@ export const labsApi = {
 
   // YouTube search
   // Requires the Apps Script backend to implement "yt_search".
-
-  /** Wikipedia summaries for a topic (signed in, trial or paid). */
-  wikiSearch: (q: string) =>
-    call<WikiPage[]>('wiki_search', { q }),
-
-  /** AI reads a photo of a CAT or paper and suggests the unit, exam type and academic year. */
-  scanPaper: (image: string) =>
-    call<ScanResult>('scan_paper', { image }),
-
-  /** Live scan, step 1: types out ONE photographed page (header, questions) and matches the unit. */
-  scanPage: (image: string, page: number) =>
-    call<ScanPageResult>('scan_page', { image, page }),
-
-  /** Live scan, step 2: AI answers for up to 4 questions at a time. */
-  scanAnswer: (
-    ctx: { unitCode: string; unitName: string },
-    questions: { id: string; number: string; text: string; marks: string }[],
-  ) =>
-    call<{ answers: { id: string; answer: string }[] }>('scan_answer', { ...ctx, questions }),
-
-  /** Live scan, step 3: the server builds a PDF from the reviewed questions and sends it for review. */
-  scanSave: (input: ScanSaveInput) =>
-    call<{ id: string; status: 'pending'; questions: number }>('scan_save', { ...input }),
-
-  /** Questions and AI answers of one upload (the "Questions & answers" button). */
-  resourceQuestions: (id: string) =>
-    call<{ questions: QaQuestion[] }>('resource_questions', { id }),
 
   ytSearch: (q: string) =>
     call<YtVideo[]>('yt_search', { q }),
@@ -754,7 +674,7 @@ export function currentAcademicYear(now?: Date) {
   return `${y}/${y + 1}`
 }
 
-/* ---------- share links & YouTube helpers ---------- */
+/* ---------- resource share links ---------- */
 
 /** Direct link to one resource, e.g. https://site/#/labs/r/r_abc123 */
 export function shareUrl(resourceId: string) {
@@ -768,31 +688,6 @@ export function resourceIdFromHash(hash: string) {
   return m ? m[1] : null
 }
 
-/** YouTube video id from a youtube.com / youtu.be link, or ''. */
-export function youtubeId(url: string) {
-  if (!url) return ''
-  try {
-    const u = new URL(url)
-    const h = u.hostname.replace(/^www\.|^m\./, '')
-    if (h === 'youtu.be') return u.pathname.slice(1).split('/')[0] ?? ''
-    if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
-      if (u.pathname === '/watch') return u.searchParams.get('v') ?? ''
-      const m = /^\/(embed|shorts|live)\/([\w-]{6,20})/.exec(u.pathname)
-      if (m) return m[2]
-    }
-  } catch {
-    /* not a url */
-  }
-  return ''
-}
-
-export const youtubeWatchUrl = (id: string) =>
-  `https://www.youtube.com/watch?v=${id}`
-
-export const youtubeThumb = (id: string) =>
-  `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
-
-/** Mirrors the server: the colour of an event comes from words in its title. */
 export function eventKindOf(title: string): EventKind {
   const s = title.toLowerCase()
   if (/\b(cats?|continuous assessments?)\b/.test(s)) return 'cat'
