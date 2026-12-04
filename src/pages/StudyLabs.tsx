@@ -13,6 +13,7 @@ import {
 import { fileToB64, shrinkImage } from '../lib/files'
 import { CalendarCard, AdminCalendarTab } from './StudyLabsCalendar'
 import LiveCamera from './StudyLabsCamera'
+import StudyLabsYoutube from './StudyLabsYoutube'
 import './StudyLabs.css'
 
 type Props = { user: User | null; onSignIn: () => void; onBack: () => void }
@@ -776,6 +777,7 @@ function UnitPage({ unit, user, config, isAdmin, onSignIn, onReport }: { unit: U
     <>
       <div className="sl-page-head"><div><span className="sl-kicker">{unit.code}</span><h1>{shownName}</h1><small>{unit.programmeName ? `${unit.programmeName} · ` : ''}{yearLabel(unit.year)}, {semesterLabel(unit.semester)}</small></div>
         <div className="sl-decide"><button className="sl-primary inline" onClick={user ? () => setUploading(true) : onSignIn}><Upload size={15} /> {user ? 'Upload here' : 'Sign in to upload'}</button><a className="sl-mini big" href={studyLabsWhatsAppLink(`STUDY LABS\nUnit: ${unit.code} - ${unit.name}\nI want to access or contribute materials.`)} target="_blank" rel="noreferrer noopener"><MessageCircle size={14} /> Use WhatsApp</a></div></div>
+      <StudyLabsYoutube unitCode={unit.code} unitName={shownName} signedIn={Boolean(user)} />
       <div className="sl-tabs">
         {(['all', ...TYPES] as const).map((t) => <button key={t} className={type === t ? 'on' : ''} onClick={() => setType(t)}>{t === 'all' ? 'All' : TYPE_LABELS[t]} <b>{counts[t] ?? 0}</b></button>)}
       </div>
